@@ -1,0 +1,50 @@
+Created At: 2026-06-02T20:00:42Z
+Completed At: 2026-06-02T20:00:42Z
+File Path: `file:///home/hades/Delete%20Later/ecs150-projects/project4/gunrock_web/LocalFileSystem.cpp`
+Total Lines: 554
+Total Bytes: 14063
+Showing lines 190 to 230
+The following code has been modified to include a line number before every line, in the format: <line_number>: <original_line>. Please note that any changes targeting the original code should remove the line number, colon, and leading space.
+190:   if (name.length() > 27)
+191:   {
+192:     return -EINVALIDNAME;
+193:   }
+194: 
+195:   int lookupInode = lookup(parentInodeNumber, name);
+196: 
+197:   if (lookupInode >= 0)
+198:   {
+199:     inode_t fileInode;
+200:     int statReturnCode = stat(lookupInode, &fileInode);
+201: 
+202:     if (statReturnCode != -EINVALIDINODE)
+203:     {
+204:       if (fileInode.type == type)
+205:       {
+206:         return lookupInode;
+207:       }
+208:       else
+209:       {
+210:         return -EINVALIDTYPE;
+211:       }
+212:     }
+213:   }
+214:   else if (lookupInode == -EINVALIDINODE)
+215:   {
+216:     return -EINVALIDINODE;
+217:   }
+218: 
+219:   int newInodeNum = allocateInode(this);
+220:   if (newInodeNum == -ENOTENOUGHSPACE)
+221:   {
+222:     return -ENOTENOUGHSPACE;
+223:   }
+224: 
+225:   inode_t newInode;
+226:   newInode.size = 0;
+227:   newInode.type = type;
+228:   saveNewInode(this, newInodeNum, &newInode);
+229: 
+230:   if (type == UFS_DIRECTORY) {
+The above content does NOT show the entire file contents. If you need to view any lines of the file which were not shown to complete your task, call this tool again to view those lines.
+

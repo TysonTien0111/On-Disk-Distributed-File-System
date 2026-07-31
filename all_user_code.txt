@@ -1,0 +1,1884 @@
+<USER_REQUEST>
+"void LocalFileSystem::readInodeBitmap(super_t *super,
+                                      unsigned char *inodeBitmap)
+{
+  for (int idx = 0; idx < super->inode_bitmap_len; idx++)
+  {
+    disk->readBlock((super->inode_bitmap_addr + idx),
+                    (inodeBitmap + (idx * UFS_BLOCK_SIZE)));
+  }
+}"
+
+I have fixed the function tutor so that I increase inode_bitmap_addr by the idx and then I increase the inodeBitmap by the (idx * UFS_BLOCK_SIZE) tutor.
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-05-23T09:13:52-07:00.
+</ADDITIONAL_METADATA>
+<USER_REQUEST>
+"int LocalFileSystem::stat(int inodeNumber, inode_t *inode)
+{
+  readSuperBlock(0);
+  readInodeRegion(inodeNumber, inode);
+
+  return 0;
+}"
+
+This was what I came up with tutor, however, I am quite confused and am not sure if I implemented it correctly.
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-05-24T10:25:26-07:00.
+</ADDITIONAL_METADATA>
+<USER_REQUEST>
+"int LocalFileSystem::stat(int inodeNumber, inode_t *inode)
+{
+  super_t *superBlock;
+
+  readSuperBlock(superBlock);
+
+  inodeNumber = superBlock->inode_region_addr;
+
+  readInodeRegion(superBlock, inode);
+
+  return 0;
+}"
+
+From what I am understanding tutor, I created a superBlock pointer so that the readSuperBlock() function could populate the superBlock pointer, and from there, I assigned the inodeNumber with the inode_region_addr from the superBlock. However, I'm still a bit confused on the readInodeRegion() function and what to pass into it besides the inode pointer, and I'm unsure if I'm supposed to assign the inodeNumber with the inode_region_addr at all.
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-05-24T11:57:51-07:00.
+</ADDITIONAL_METADATA>
+<USER_REQUEST>
+"int LocalFileSystem::stat(int inodeNumber, inode_t *inode)
+{
+  super_t superBlock;
+  readSuperBlock(&superBlock);
+
+  inode_t *inodesArray = new inode_t[superBlock.num_inodes];
+  readInodeRegion(&superBlock, inodesArray);
+
+  for (int idx = 0; idx < superBlock.num_inodes; idx++)
+  {
+    if (inodeNumber == inodesArray[idx])
+    {
+      inode = inodesArray[idx];
+      break;
+    }
+  }
+
+  delete[] inodesArray;
+  return 0;
+}"
+
+This is what I came up with tutor, where I loop through the inodesArray until we found the matching inodeNumber and then assign the inode pointer to the inode at that specific index in the inodesArray.
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-05-24T12:26:48-07:00.
+</ADDITIONAL_METADATA>
+<USER_SETTINGS_CHANGE>
+The user changed setting `Model Selection` from Gemini 3.1 Pro (High) to Gemini 3.1 Pro (Low). No need to comment on this change if the user doesn't ask about it. If reporting what model you are, please use a human readable name instead of the exact string.
+</USER_SETTINGS_CHANGE>
+<USER_REQUEST>
+"int LocalFileSystem::stat(int inodeNumber, inode_t *inode)
+{
+  super_t superBlock;
+  readSuperBlock(&superBlock);
+
+  if (inodeNumber > superBlock.num_inodes)
+  {
+    return -EINVALIDINODE;
+  }
+
+  inode_t *inodesArray = new inode_t[superBlock.num_inodes];
+  readInodeRegion(&superBlock, inodesArray);
+
+  *inode = inodesArray[inodeNumber];
+
+  delete[] inodesArray;
+
+  return 0;
+}"
+
+I now assigned the inode pointer itself to the inodesArray[inodeNumber] by dereferencing the pointer first and then I also added a check to see if the inodeNumber parameter is greater than the num_inodes that we have. If it is, then I should return the EINVALIDINODE flag, else, we just continue as normal.
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-05-24T12:32:43-07:00.
+</ADDITIONAL_METADATA>
+<USER_REQUEST>
+"int LocalFileSystem::read(int inodeNumber, void *buffer, int size)
+{
+  if (size < 0)
+  {
+    return -EINVALIDSIZE;
+  }
+
+  inode_t fileInode;
+  int statOutputCode = stat(inodeNumber, &fileInode);
+
+  if (statOutputCode == -EINVALIDINODE)
+  {
+    return statOutputCode;
+  }
+
+  int bytesToRead = std::min(size, fileInode.size);
+  *buffer = bytesToRead;
+
+  return 0;
+}"
+
+This was what I came up with tutor.
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-05-25T12:29:11-07:00.
+</ADDITIONAL_METADATA>
+<USER_REQUEST>
+"int LocalFileSystem::read(int inodeNumber, void *buffer, int size)
+{
+  if (size < 0)
+  {
+    return -EINVALIDSIZE;
+  }
+
+  inode_t fileInode;
+  int statOutputCode = stat(inodeNumber, &fileInode);
+
+  if (statOutputCode == -EINVALIDINODE)
+  {
+    return statOutputCode;
+  }
+
+  int bytesToRead = std::min(size, fileInode.size);
+
+  for (int idx = 0; idx < size; idx++)
+  {
+    inode_t dataArr[] = new inode_t(UFS_BLOCK_SIZE);
+
+    disk->readBlock();
+    memcpy(buffer, dataArr, bytesToRead);
+    delete[] dataArr;
+  }
+
+  return 0;
+}"
+
+This is my attempt of creating a temporary array of UFS_BLOCK_SIZE, and trying to read the correct block from the fileInode.direct and then copying that data into the buffer tutor. I am very unsure and am not confident of my implementation whatsoever.
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-05-25T13:05:10-07:00.
+</ADDITIONAL_METADATA>
+<USER_REQUEST>
+1. I'm honestly not too sure and don't remember the math that we used to calculate the amount of blocks or loop iterations that we need tutor.
+
+"int LocalFileSystem::read(int inodeNumber, void *buffer, int size)
+{
+  if (size < 0)
+  {
+    return -EINVALIDSIZE;
+  }
+
+  inode_t fileInode;
+  int statOutputCode = stat(inodeNumber, &fileInode);
+
+  if (statOutputCode == -EINVALIDINODE)
+  {
+    return statOutputCode;
+  }
+
+  int bytesToRead = std::min(size, fileInode.size);
+
+  for (int idx = 0; idx < size; idx++)
+  {
+    char blockData[UFS_BLOCK_SIZE];
+
+    disk->readBlock(fileInode.direct, blockData);
+    memcpy(buffer, blockData, );
+  }
+
+  return 0;
+}"
+
+And this is what I have so far tutor.
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-05-26T15:20:37-07:00.
+</ADDITIONAL_METADATA>
+<USER_REQUEST>
+"int LocalFileSystem::read(int inodeNumber, void *buffer, int size)
+{
+  if (size < 0)
+  {
+    return -EINVALIDSIZE;
+  }
+
+  inode_t fileInode;
+  int statOutputCode = stat(inodeNumber, &fileInode);
+
+  if (statOutputCode == -EINVALIDINODE)
+  {
+    return statOutputCode;
+  }
+
+  int bytesToRead = std::min(size, fileInode.size);
+  int numOfBlocks = bytesToRead / UFS_BLOCK_SIZE;
+
+  if ((bytesToRead % UFS_BLOCK_SIZE) != 0)
+  {
+    numOfBlocks++;
+  }
+
+  for (int idx = 0; idx < numOfBlocks; idx++)
+  {
+    char blockData[UFS_BLOCK_SIZE];
+
+    disk->readBlock(fileInode.direct[idx], blockData);
+    memcpy(buffer, blockData, numOfBlocks);
+  }
+
+  return 0;
+}"
+
+This is now how I fixed up the whole function tutor.
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-05-26T15:24:11-07:00.
+</ADDITIONAL_METADATA>
+<USER_REQUEST>
+"int LocalFileSystem::read(int inodeNumber, void *buffer, int size)
+{
+  if (size < 0)
+  {
+    return -EINVALIDSIZE;
+  }
+
+  inode_t fileInode;
+  int statOutputCode = stat(inodeNumber, &fileInode);
+
+  if (statOutputCode == -EINVALIDINODE)
+  {
+    return statOutputCode;
+  }
+
+  int bytesToRead = std::min(size, fileInode.size);
+  int numOfBlocks = bytesToRead / UFS_BLOCK_SIZE;
+
+  if ((bytesToRead % UFS_BLOCK_SIZE) != 0)
+  {
+    numOfBlocks++;
+  }
+
+  for (int idx = 0; idx < numOfBlocks; idx++)
+  {
+    char blockData[UFS_BLOCK_SIZE];
+
+    disk->readBlock(fileInode.direct[idx], blockData);
+
+    if (idx == (numOfBlocks - 1))
+    {
+      memcpy(buffer, blockData, bytesToRead);
+    }
+    else
+    {
+      memcpy(buffer, blockData, UFS_BLOCK_SIZE);
+    }
+  }
+
+  return 0;
+}"
+
+This is my take on ensuring that we don't copy junk data into our buffer tutor.
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-05-26T15:31:58-07:00.
+</ADDITIONAL_METADATA>
+<USER_REQUEST>
+"int LocalFileSystem::read(int inodeNumber, void *buffer, int size)
+{
+  if (size < 0)
+  {
+    return -EINVALIDSIZE;
+  }
+
+  inode_t fileInode;
+  int statOutputCode = stat(inodeNumber, &fileInode);
+
+  if (statOutputCode == -EINVALIDINODE)
+  {
+    return statOutputCode;
+  }
+
+  int bytesToRead = std::min(size, fileInode.size);
+  int numOfBlocks = bytesToRead / UFS_BLOCK_SIZE;
+
+  if ((bytesToRead % UFS_BLOCK_SIZE) != 0)
+  {
+    numOfBlocks++;
+  }
+
+  for (int idx = 0; idx < numOfBlocks; idx++)
+  {
+    char blockData[UFS_BLOCK_SIZE];
+
+    disk->readBlock(fileInode.direct[idx], blockData);
+
+    if ((idx == (numOfBlocks - 1)) && ((bytesToRead % UFS_BLOCK_SIZE) != 0))
+    {
+      memcpy((static_cast<char *>(buffer) + (idx * UFS_BLOCK_SIZE)), blockData,
+             (bytesToRead % UFS_BLOCK_SIZE));
+    }
+    else
+    {
+      memcpy((static_cast<char *>(buffer) + (idx * UFS_BLOCK_SIZE)), blockData,
+             UFS_BLOCK_SIZE);
+    }
+  }
+
+  return 0;
+}"
+
+This was how I came up with fixing this function up tutor.
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-05-26T17:54:57-07:00.
+</ADDITIONAL_METADATA>
+<USER_REQUEST>
+"int LocalFileSystem::lookup(int parentInodeNumber, string name)
+{
+  char buffer[];
+
+  stat(parentInodeNumber, );
+  read(parentInodeNumber);
+
+  return 0;
+}"
+
+This is what I currently have tutor, I'm not sure how I can use stat() and read() to achieve the goal of lookup. I know that I need a buffer to store the directory's data, but I'm not sure how to take advantage of the fact that stat() populates an inode_t pointer. I think I know what to do with read(), in that the buffer is going to store the directory's files right tutor?
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-05-26T18:11:24-07:00.
+</ADDITIONAL_METADATA>
+<USER_REQUEST>
+"int LocalFileSystem::lookup(int parentInodeNumber, string name)
+{
+  inode_t parentInode;
+  stat(parentInodeNumber, &parentInode);
+
+  int size = parentInode.size;
+  char buffer[size];
+  read(parentInodeNumber, &buffer, size);
+
+  return 0;
+}"
+
+Now I get it tutor, after this, I have a buffer with all of the directory's contents. And my goal is to find the specific inode and name pair right tutor, hence is why we have the string name parameter. I'm thinking of using a range for loop, to loop through the buffer, or maybe I can just also use indexing instead?
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-05-26T18:16:12-07:00.
+</ADDITIONAL_METADATA>
+<USER_REQUEST>
+"int LocalFileSystem::lookup(int parentInodeNumber, string name)
+{
+  inode_t parentInode;
+  stat(parentInodeNumber, &parentInode);
+
+  int size = parentInode.size;
+  char *buffer = new char[size];
+  read(parentInodeNumber, buffer, size);
+
+  dir_ent_t *entries = (dir_ent_t *)buffer;
+  int numOfEntries = size * sizeof(dir_ent_t);
+  for (int idx = 0; idx < numOfEntries; idx++)
+  {
+    if (entries[idx].name == name)
+    {
+      delete[] buffer;
+      return entries->inum;
+    }
+  }
+
+  delete[] buffer;
+  return -ENOTFOUND;
+}"
+
+This is what I have tutor.
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-05-26T18:25:09-07:00.
+</ADDITIONAL_METADATA>
+<USER_REQUEST>
+"int LocalFileSystem::lookup(int parentInodeNumber, string name)
+{
+  inode_t parentInode;
+  int statReturnCode = stat(parentInodeNumber, &parentInode);
+
+  if (statReturnCode == -EINVALIDINODE)
+  {
+    return -EINVALIDINODE;
+  }
+
+  int size = parentInode.size;
+  char *buffer = new char[size];
+
+  read(parentInodeNumber, buffer, size);
+
+  dir_ent_t *entries = (dir_ent_t *)buffer;
+  int numOfEntries = size / sizeof(dir_ent_t);
+
+  if ((size / sizeof(dir_ent_t)) != 0)
+  {
+    numOfEntries++;
+  }
+
+  for (int idx = 0; idx < numOfEntries; idx++)
+  {
+    if (entries[idx].name == name)
+    {
+      delete[] buffer;
+      return entries[idx].inum;
+    }
+  }
+
+  delete[] buffer;
+  return -ENOTFOUND;
+}"
+
+This was what I came up with tutor, I don't think I need to handle error checking for read() inside the lookup() function since the size is valid because the inode itself is valid and is not a user input, but please correct me if I am wrong tutor.
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-05-26T18:32:48-07:00.
+</ADDITIONAL_METADATA>
+<USER_REQUEST>
+"int LocalFileSystem::allocateInode()   ■ clang: Out-of-line definition of 'allocateInode' does not match any declaration in 'LocalFil"
+
+But now I have this error that I don't understand tutor.
+
+--------------------------------------------------------------------------------
+
+"int LocalFileSystem::allocateInode()
+{
+  super_t superBlock;
+  readSuperBlock(&superBlock);
+
+  unsigned char *inodeBitmap =
+      new unsigned char[(superBlock.inode_bitmap_len * UFS_BLOCK_SIZE)];
+  readInodeBitmap(&superBlock, inodeBitmap);
+
+  for (int byte = 0; byte < (superBlock.inode_bitmap_len * UFS_BLOCK_SIZE);
+       byte++)
+  {
+    for (int bit = 0; bit < 8; bit++)
+    {
+      if ((inodeBitmap[byte] & (1 << bit)) == 0)
+      {
+        inodeBitmap[byte] = inodeBitmap[byte] | (1 << bit);
+        writeInodeBitmap(&superBlock, inodeBitmap);
+        delete[] inodeBitmap;
+        return ((byte * 8) + bit);
+      }
+    }
+  }
+
+  delete[] inodeBitmap;
+  return -EDIRNOTEMPTY;
+}"
+
+These are also the changes that I have decided to make to the function tutor.
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-05-31T17:28:22-07:00.
+</ADDITIONAL_METADATA>
+<USER_REQUEST>
+"int LocalFileSystem::allocateInode()
+{
+  super_t superBlock;
+  readSuperBlock(&superBlock);
+
+  unsigned char *inodeBitmap =
+      new unsigned char[(superBlock.inode_bitmap_len * UFS_BLOCK_SIZE)];
+  readInodeBitmap(&superBlock, inodeBitmap);
+
+  for (int byte = 0; byte < (superBlock.inode_bitmap_len * UFS_BLOCK_SIZE);
+       byte++)
+  {
+    for (int bit = 0; bit < 8; bit++)
+    {
+      if ((inodeBitmap[byte] & (1 << bit)) == 0)
+      {
+        inodeBitmap[byte] = inodeBitmap[byte] | (1 << bit);
+        writeInodeBitmap(&superBlock, inodeBitmap);
+        delete[] inodeBitmap;
+        return ((byte * 8) + bit);
+      }
+    }
+  }
+
+  delete[] inodeBitmap;
+  return -ENOTENOUGHSPACE;
+}
+
+int LocalFileSystem::allocateDataBlock()
+{
+  super_t superBlock;
+  readSuperBlock(&superBlock);
+
+  unsigned char *dataBitmap =
+      new unsigned char[(superBlock.data_bitmap_len * UFS_BLOCK_SIZE)];
+  readInodeBitmap(&superBlock, dataBitmap);
+
+  for (int byte = 0; byte < (superBlock.data_bitmap_len * UFS_BLOCK_SIZE);
+       byte++)
+  {
+    for (int bit = 0; bit < 8; bit++)
+    {
+      if ((dataBitmap[byte] & (1 << bit)) == 0)
+      {
+        dataBitmap[byte] = dataBitmap[byte] | (1 << bit);
+        writeInodeBitmap(&superBlock, dataBitmap);
+        delete[] dataBitmap;
+        return ((byte * 8) + bit);
+      }
+    }
+  }
+
+  delete[] dataBitmap;
+  return -ENOTENOUGHSPACE;
+}"
+
+These are my two fully created helper functions tutor, what do you think of them and are there any errors that I need to fix?
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-06-01T10:27:17-07:00.
+</ADDITIONAL_METADATA>
+<USER_REQUEST>
+"int LocalFileSystem::allocateInode()
+{
+  super_t superBlock;
+  readSuperBlock(&superBlock);
+
+  unsigned char *inodeBitmap =
+      new unsigned char[(superBlock.inode_bitmap_len * UFS_BLOCK_SIZE)];
+  readInodeBitmap(&superBlock, inodeBitmap);
+
+  for (int byte = 0; byte < (superBlock.inode_bitmap_len * UFS_BLOCK_SIZE);
+       byte++)
+  {
+    for (int bit = 0; bit < 8; bit++)
+    {
+      if ((inodeBitmap[byte] & (1 << bit)) == 0)
+      {
+        inodeBitmap[byte] = inodeBitmap[byte] | (1 << bit);
+        writeInodeBitmap(&superBlock, inodeBitmap);
+        delete[] inodeBitmap;
+        return ((byte * 8) + bit);
+      }
+    }
+  }
+
+  delete[] inodeBitmap;
+  return -ENOTENOUGHSPACE;
+}
+
+int LocalFileSystem::allocateDataBlock()
+{
+  super_t superBlock;
+  readSuperBlock(&superBlock);
+
+  unsigned char *dataBitmap =
+      new unsigned char[(superBlock.data_bitmap_len * UFS_BLOCK_SIZE)];
+  readDataBitmap(&superBlock, dataBitmap);
+
+  for (int byte = 0; byte < (superBlock.data_bitmap_len * UFS_BLOCK_SIZE);
+       byte++)
+  {
+    for (int bit = 0; bit < 8; bit++)
+    {
+      if ((dataBitmap[byte] & (1 << bit)) == 0)
+      {
+        dataBitmap[byte] = dataBitmap[byte] | (1 << bit);
+        writeDataBitmap(&superBlock, dataBitmap);
+        delete[] dataBitmap;
+        return ((byte * 8) + bit);
+      }
+    }
+  }
+
+  delete[] dataBitmap;
+  return -ENOTENOUGHSPACE;
+}"
+
+These are my two fully created helper functions tutor, what do you think of them and are there any errors that I need to fix?
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-06-01T10:29:41-07:00.
+</ADDITIONAL_METADATA>
+<USER_REQUEST>
+"int LocalFileSystem::create(int parentInodeNumber, int type, string name)
+{
+  int lookupInode = lookup(parentInodeNumber, name);
+
+  if ((lookupInode != -ENOTFOUND) || (lookupInode != -EINVALIDINODE))
+  {
+    inode_t fileInode;
+    int statReturnCode = stat(lookupInode, &fileInode);
+
+    if (statReturnCode != -EINVALIDINODE)
+    {
+      if (fileInode.type == type)
+      {
+        return lookupInode;
+      }
+      else
+      {
+        return -EINVALIDTYPE;
+      }
+    }
+  }
+
+  return 0;
+}"
+
+This was what I came up with tutor, but I'm not sure if I created the logic properly.
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-06-01T11:04:51-07:00.
+</ADDITIONAL_METADATA>
+<USER_REQUEST>
+"int LocalFileSystem::create(int parentInodeNumber, int type, string name)
+{
+  if (name.length() > 28)
+  {
+    return -EINVALIDNAME;
+  }
+
+  int lookupInode = lookup(parentInodeNumber, name);
+
+  if (lookupInode >= 0)
+  {
+    inode_t fileInode;
+    int statReturnCode = stat(lookupInode, &fileInode);
+
+    if (statReturnCode != -EINVALIDINODE)
+    {
+      if (fileInode.type == type)
+      {
+        return lookupInode;
+      }
+      else
+      {
+        return -EINVALIDTYPE;
+      }
+    }
+  }
+  else if (lookupInode == -EINVALIDINODE)
+  {
+    return -EINVALIDINODE;
+  }
+
+  return 0;
+}"
+
+Here are some of the iterations that I have made tutor.
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-06-01T11:14:10-07:00.
+</ADDITIONAL_METADATA>
+<USER_REQUEST>
+"void LocalFileSystem::saveNewInode(int inodeNumber, inode_t *inode)
+{
+  super_t superBlock;
+  readSuperBlock(&superBlock);
+
+  inode_t *inodesArray = new inode_t[superBlock.num_inodes];
+  readInodeRegion(&superBlock, inodesArray);
+
+  inodesArray[inodeNumber] = *inode;
+  writeInodeRegion(&superBlock, inodesArray);
+
+  delete[] inodesArray;
+}"
+
+"int LocalFileSystem::create(int parentInodeNumber, int type, string name)
+{
+  if (name.length() > 28)
+  {
+    return -EINVALIDNAME;
+  }
+
+  int lookupInode = lookup(parentInodeNumber, name);
+
+  if (lookupInode >= 0)
+  {
+    inode_t fileInode;
+    int statReturnCode = stat(lookupInode, &fileInode);
+
+    if (statReturnCode != -EINVALIDINODE)
+    {
+      if (fileInode.type == type)
+      {
+        return lookupInode;
+      }
+      else
+      {
+        return -EINVALIDTYPE;
+      }
+    }
+  }
+  else if (lookupInode == -EINVALIDINODE)
+  {
+    return -EINVALIDINODE;
+  }
+
+  int newInodeNum = allocateInode();
+  if (newInodeNum == -ENOTENOUGHSPACE)
+  {
+    return -ENOTENOUGHSPACE;
+  }
+
+  inode_t newInode;
+  newInode.size = 0;
+  newInode.type = type;
+
+  saveNewInode(newInodeNum, &newInode);
+
+  return 0;
+}"
+
+This is what I came up with for my new saveNewInode() function tutor.
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-06-01T11:31:54-07:00.
+</ADDITIONAL_METADATA>
+<USER_REQUEST>
+"int LocalFileSystem::create(int parentInodeNumber, int type, string name)
+{
+  if (name.length() > 28)
+  {
+    return -EINVALIDNAME;
+  }
+
+  int lookupInode = lookup(parentInodeNumber, name);
+
+  if (lookupInode >= 0)
+  {
+    inode_t fileInode;
+    int statReturnCode = stat(lookupInode, &fileInode);
+
+    if (statReturnCode != -EINVALIDINODE)
+    {
+      if (fileInode.type == type)
+      {
+        return lookupInode;
+      }
+      else
+      {
+        return -EINVALIDTYPE;
+      }
+    }
+  }
+  else if (lookupInode == -EINVALIDINODE)
+  {
+    return -EINVALIDINODE;
+  }
+
+  int newInodeNum = allocateInode();
+  if (newInodeNum == -ENOTENOUGHSPACE)
+  {
+    return -ENOTENOUGHSPACE;
+  }
+
+  inode_t newInode;
+  newInode.size = 0;
+  newInode.type = type;
+  saveNewInode(newInodeNum, &newInode);
+
+  inode_t parentInode;
+  stat(parentInodeNumber, &parentInode);
+
+  char *buffer = new char[parentInode.size + sizeof(dir_ent_t)];
+  read(parentInodeNumber, buffer, parentInode.size);
+
+  dir_ent_t newEntry;
+  newEntry.inum = newInodeNum;
+  strcpy(newEntry.name, name.c_str());
+  memcpy((buffer + parentInode.size), &newEntry, sizeof(dir_ent_t));
+
+  delete[] buffer;
+  return 0;
+}"
+
+Okay tutor, this code is all of the iterations that I have made. What do you think?
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-06-01T14:40:13-07:00.
+</ADDITIONAL_METADATA>
+<USER_REQUEST>
+"int LocalFileSystem::write(int inodeNumber, const void *buffer, int size)
+{
+  if (size < 0)
+  {
+    return -EINVALIDSIZE;
+  }
+
+  inode_t fileInode;
+  int statReturnCode = stat(inodeNumber, &fileInode);
+
+  if (statReturnCode == -EINVALIDINODE)
+  {
+    return -EINVALIDINODE;
+  }
+
+  return 0;
+}"
+
+I'd do it like this tutor.
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-06-01T14:50:06-07:00.
+</ADDITIONAL_METADATA>
+<USER_REQUEST>
+"int LocalFileSystem::write(int inodeNumber, const void *buffer, int size)
+{
+  if (size < 0)
+  {
+    return -EINVALIDSIZE;
+  }
+
+  inode_t fileInode;
+  int statReturnCode = stat(inodeNumber, &fileInode);
+
+  if (statReturnCode == -EINVALIDINODE)
+  {
+    return -EINVALIDINODE;
+  }
+
+  int currentBlocks = fileInode.size / UFS_BLOCK_SIZE;
+  if ((fileInode.size % UFS_BLOCK_SIZE) != 0)
+  {
+    currentBlocks++;
+  }
+
+  int requiredAmountOfBlocks = size / UFS_BLOCK_SIZE;
+  if ((size % UFS_BLOCK_SIZE) != 0)
+  {
+    requiredAmountOfBlocks++;
+  }
+
+  if (requiredAmountOfBlocks > DIRECT_PTRS)
+  {
+    return -EINVALIDSIZE;
+  }
+
+  for (int idx = currentBlocks; idx < requiredAmountOfBlocks; idx++)
+  {
+    int newBlock = allocateDataBlock();
+
+    if (newBlock == -ENOTENOUGHSPACE)
+    {
+      return -ENOTENOUGHSPACE;
+    }
+
+    fileInode.direct[idx] = newBlock;
+  }
+
+  for (size_t idx = 0; idx < requiredAmountOfBlocks; idx++)
+  {
+    char blockData[UFS_BLOCK_SIZE];
+
+    disk->writeBlock(fileInode.direct[idx], blockData);
+
+    if ((idx == (size_t)(requiredAmountOfBlocks - 1)) &&
+        ((size % UFS_BLOCK_SIZE) != 0))
+    {
+      memcpy(((char *)buffer + (idx * UFS_BLOCK_SIZE)), blockData,
+             (size % UFS_BLOCK_SIZE));
+    }
+    else
+    {
+      memcpy(((char *)buffer + (idx * UFS_BLOCK_SIZE)), blockData,
+             UFS_BLOCK_SIZE);
+    }
+  }
+
+  return 0;
+}"
+
+This is my fully completed function for write() tutor, let's review it and see what mistakes I have made, if any.
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-06-01T18:03:16-07:00.
+</ADDITIONAL_METADATA>
+<USER_REQUEST>
+"int LocalFileSystem::write(int inodeNumber, const void *buffer, int size)
+{
+  if (size < 0)
+  {
+    return -EINVALIDSIZE;
+  }
+
+  inode_t fileInode;
+  int statReturnCode = stat(inodeNumber, &fileInode);
+
+  if (statReturnCode == -EINVALIDINODE)
+  {
+    return -EINVALIDINODE;
+  }
+
+  int currentBlocks = fileInode.size / UFS_BLOCK_SIZE;
+  if ((fileInode.size % UFS_BLOCK_SIZE) != 0)
+  {
+    currentBlocks++;
+  }
+
+  int requiredAmountOfBlocks = size / UFS_BLOCK_SIZE;
+  if ((size % UFS_BLOCK_SIZE) != 0)
+  {
+    requiredAmountOfBlocks++;
+  }
+
+  if (requiredAmountOfBlocks > DIRECT_PTRS)
+  {
+    return -EINVALIDSIZE;
+  }
+
+  for (int idx = currentBlocks; idx < requiredAmountOfBlocks; idx++)
+  {
+    int newBlock = allocateDataBlock();
+
+    if (newBlock == -ENOTENOUGHSPACE)
+    {
+      return -ENOTENOUGHSPACE;
+    }
+
+    fileInode.direct[idx] = newBlock;
+  }
+
+  for (size_t idx = 0; idx < requiredAmountOfBlocks; idx++)
+  {
+    char blockData[UFS_BLOCK_SIZE] = {0};
+
+    if ((idx == (size_t)(requiredAmountOfBlocks - 1)) &&
+        ((size % UFS_BLOCK_SIZE) != 0))
+    {
+      memcpy(blockData, ((char *)buffer + (idx * UFS_BLOCK_SIZE)),
+             (size % UFS_BLOCK_SIZE));
+    }
+    else
+    {
+      memcpy(blockData, ((char *)buffer + (idx * UFS_BLOCK_SIZE)),
+             UFS_BLOCK_SIZE);
+    }
+
+    disk->writeBlock(fileInode.direct[idx], blockData);
+  }
+
+  fileInode.size = size;
+  saveNewInode(inodeNumber, &fileInode);
+
+  return size;
+}"
+
+Okay tutor, I have taken your feedback and further iterated on my write() function.
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-06-01T18:10:12-07:00.
+</ADDITIONAL_METADATA>
+<USER_REQUEST>
+"int LocalFileSystem::unlink(int parentInodeNumber, string name)
+{
+  int lookupReturnCode = lookup(parentInodeNumber, name);
+  if ((lookupReturnCode == -ENOTFOUND) || (lookupReturnCode == -EINVALIDINODE))
+  {
+    return 0;
+  }
+
+  inode_t fileInode;
+  int statReturnCode = stat(lookupReturnCode, &fileInode);
+
+  if (statReturnCode == -EINVALIDINODE)
+  {
+    return 0;
+  }
+
+  for (size_t idx = 0; idx < (fileInode.size / UFS_BLOCK_SIZE); idx++)
+  {
+    if ((fileInode.direct[idx] & 1) == 1)
+    {
+      fileInode.direct[idx] = fileInode.direct[idx] & 0;
+    }
+  }
+
+  return 0;
+}"
+
+This was what I came up with tutor, I'm a bit unsure of the return code of stat and lookup as well as how many times the for loop should iterate.
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-06-01T18:29:56-07:00.
+</ADDITIONAL_METADATA>
+<USER_REQUEST>
+"int LocalFileSystem::unlink(int parentInodeNumber, string name)
+{
+  int lookupReturnCode = lookup(parentInodeNumber, name);
+
+  if (lookupReturnCode == -ENOTFOUND)
+  {
+    return 0;
+  }
+
+  inode_t fileInode;
+  int statReturnCode = stat(lookupReturnCode, &fileInode);
+
+  if ((lookupReturnCode == -EINVALIDINODE) ||
+      (statReturnCode == -EINVALIDINODE))
+  {
+    return 0;
+  }
+
+  int numOfBlocks = fileInode.size / UFS_BLOCK_SIZE;
+  if ((fileInode.size % UFS_BLOCK_SIZE) != 0)
+  {
+    numOfBlocks++;
+  }
+
+  super_t superBlock;
+  unsigned char *dataBitmap =
+      new unsigned char[superBlock.data_bitmap_len * UFS_BLOCK_SIZE];
+  readDataBitmap(&superBlock, dataBitmap);
+
+  for (size_t idx = 0; idx < numOfBlocks; idx++)
+  {
+    int byte = (superBlock.data_region_addr - idx) / 8;
+    int bit = (byte % 8);
+
+    if ((fileInode.direct[idx] & 1) == 1)
+    {
+      fileInode.direct[idx] = fileInode.direct[idx] & 0;
+    }
+  }
+
+  return 0;
+}"
+
+This is what I have iterated upon tutor, I'm mentally slowing down so I apologize for how I'm making more mistakes and am slower to think right now.
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-06-01T18:44:12-07:00.
+</ADDITIONAL_METADATA>
+<USER_REQUEST>
+:"int LocalFileSystem::unlink(int parentInodeNumber, string name)
+{
+  int lookupReturnCode = lookup(parentInodeNumber, name);
+
+  if (lookupReturnCode == -ENOTFOUND)
+  {
+    return 0;
+  }
+
+  inode_t fileInode;
+  int statReturnCode = stat(lookupReturnCode, &fileInode);
+
+  if ((lookupReturnCode == -EINVALIDINODE) ||
+      (statReturnCode == -EINVALIDINODE))
+  {
+    return 0;
+  }
+
+  int numOfBlocks = fileInode.size / UFS_BLOCK_SIZE;
+  if ((fileInode.size % UFS_BLOCK_SIZE) != 0)
+  {
+    numOfBlocks++;
+  }
+
+  super_t superBlock;
+  readSuperBlock(&superBlock);
+
+  unsigned char *dataBitmap =
+      new unsigned char[superBlock.data_bitmap_len * UFS_BLOCK_SIZE];
+  readDataBitmap(&superBlock, dataBitmap);
+
+  for (size_t idx = 0; idx < numOfBlocks; idx++)
+  {
+    int relativePosOfBlock =
+        fileInode.direct[idx] - superBlock.data_region_addr;
+    int byte = relativePosOfBlock / 8;
+    int bit = relativePosOfBlock % 8;
+
+    dataBitmap[byte] = dataBitmap[byte] & ~(1 << bit);
+  }
+
+  writeDataBitmap(&superBlock, dataBitmap);
+  delete[] dataBitmap;
+
+  unsigned char *inodeBitmap =
+      new unsigned char[superBlock.inode_bitmap_len * UFS_BLOCK_SIZE];
+  readInodeBitmap(&superBlock, inodeBitmap);
+
+  for (size_t idx = 0; idx < numOfBlocks; idx++)
+  {
+    int relativePosOfBlock =
+        fileInode.direct[idx] - superBlock.inode_region_addr;
+    int byte = relativePosOfBlock / 8;
+    int bit = relativePosOfBlock % bit;
+
+    inodeBitmap[byte] = inodeBitmap[byte] & ~(1 << bit);
+  }
+
+  writeInodeBitmap(&superBlock, inodeBitmap);
+  delete[] inodeBitmap;
+
+  return 0;
+}"
+
+What do you think of this now tutor? This is how I implemented the whole unlink() function, let's review it and criticize this function
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-06-01T18:57:51-07:00.
+</ADDITIONAL_METADATA>
+<USER_REQUEST>
+"int LocalFileSystem::unlink(int parentInodeNumber, string name)
+{
+  int lookupReturnCode = lookup(parentInodeNumber, name);
+
+  if (lookupReturnCode == -ENOTFOUND)
+  {
+    return 0;
+  }
+
+  inode_t fileInode;
+  int statReturnCode = stat(lookupReturnCode, &fileInode);
+
+  if ((lookupReturnCode == -EINVALIDINODE) ||
+      (statReturnCode == -EINVALIDINODE))
+  {
+    return 0;
+  }
+
+  int numOfBlocks = fileInode.size / UFS_BLOCK_SIZE;
+  if ((fileInode.size % UFS_BLOCK_SIZE) != 0)
+  {
+    numOfBlocks++;
+  }
+
+  super_t superBlock;
+  readSuperBlock(&superBlock);
+
+  unsigned char *dataBitmap =
+      new unsigned char[superBlock.data_bitmap_len * UFS_BLOCK_SIZE];
+  readDataBitmap(&superBlock, dataBitmap);
+
+  for (size_t idx = 0; idx < numOfBlocks; idx++)
+  {
+    int relativePosOfBlock =
+        fileInode.direct[idx] - superBlock.data_region_addr;
+    int byte = relativePosOfBlock / 8;
+    int bit = relativePosOfBlock % 8;
+
+    dataBitmap[byte] = dataBitmap[byte] & ~(1 << bit);
+  }
+
+  writeDataBitmap(&superBlock, dataBitmap);
+  delete[] dataBitmap;
+
+  int byte = lookupReturnCode / 8;
+  int bit = lookupReturnCode % 8;
+
+  unsigned char *inodeBitmap = new unsigned char[superBlock.inode_bitmap_len * UFS_BLOCK_SIZE];
+  inodeBitmap[byte] = inodeBitmap[byte] & ~(1 << bit);
+  delete[] inodeBitmap;
+
+  return 0;
+}"
+
+This is now my current iteration of the function tutor.
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-06-01T19:03:35-07:00.
+</ADDITIONAL_METADATA>
+<USER_REQUEST>
+"int LocalFileSystem::unlink(int parentInodeNumber, string name)
+{
+  int lookupReturnCode = lookup(parentInodeNumber, name);
+
+  if (lookupReturnCode == -ENOTFOUND)
+  {
+    return 0;
+  }
+
+  inode_t fileInode;
+  int statReturnCode = stat(lookupReturnCode, &fileInode);
+
+  if ((lookupReturnCode == -EINVALIDINODE) ||
+      (statReturnCode == -EINVALIDINODE))
+  {
+    return 0;
+  }
+
+  int numOfBlocks = fileInode.size / UFS_BLOCK_SIZE;
+  if ((fileInode.size % UFS_BLOCK_SIZE) != 0)
+  {
+    numOfBlocks++;
+  }
+
+  super_t superBlock;
+  readSuperBlock(&superBlock);
+
+  unsigned char *dataBitmap =
+      new unsigned char[superBlock.data_bitmap_len * UFS_BLOCK_SIZE];
+  readDataBitmap(&superBlock, dataBitmap);
+
+  for (size_t idx = 0; idx < numOfBlocks; idx++)
+  {
+    int relativePosOfBlock =
+        fileInode.direct[idx] - superBlock.data_region_addr;
+    int byte = relativePosOfBlock / 8;
+    int bit = relativePosOfBlock % 8;
+
+    dataBitmap[byte] = dataBitmap[byte] & ~(1 << bit);
+  }
+
+  writeDataBitmap(&superBlock, dataBitmap);
+  delete[] dataBitmap;
+
+  int byte = lookupReturnCode / 8;
+  int bit = lookupReturnCode % 8;
+
+  unsigned char *inodeBitmap =
+      new unsigned char[superBlock.inode_bitmap_len * UFS_BLOCK_SIZE];
+  readInodeBitmap(&superBlock, inodeBitmap);
+
+  inodeBitmap[byte] = inodeBitmap[byte] & ~(1 << bit);
+  writeInodeBitmap(&superBlock, inodeBitmap);
+  delete[] inodeBitmap;
+
+  inode_t parentInode;
+  stat(parentInodeNumber, &parentInode);
+
+  char *buffer = new char[parentInode.size];
+  read(parentInodeNumber, buffer, parentInode.size);
+
+  dir_ent_t *entries = (dir_ent_t *)buffer;
+  int numOfEntries = parentInode.size / sizeof(dir_ent_t);
+
+  for (size_t idx = 0; idx < (size_t)numOfEntries; idx++)
+  {
+    if (entries[idx].name == name)
+    {
+      entries[idx].inum = -1;
+      write(parentInodeNumber, buffer, parentInode.size);
+    }
+  }
+
+  delete[] buffer;
+  return 0;
+}"
+
+What do you think of this now tutor?
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-06-01T20:25:44-07:00.
+</ADDITIONAL_METADATA>
+<USER_REQUEST>
+"g++ -g -Werror -Wall -I include -I shared/include -c gunrock.cpp -o gunrock.o
+g++ -g -Werror -Wall -I include -I shared/include -c MyServerSocket.cpp -o MyServerSocket.o
+g++ -g -Werror -Wall -I include -I shared/include -c shared/MySocket.cpp -o MySocket.o
+g++ -g -Werror -Wall -I include -I shared/include -c HTTPRequest.cpp -o HTTPRequest.o
+g++ -g -Werror -Wall -I include -I shared/include -c HTTPResponse.cpp -o HTTPResponse.o
+gcc -g -Werror -Wall -I include -I shared/include -c http_parser.c -o http_parser.o
+g++ -g -Werror -Wall -I include -I shared/include -c HTTP.cpp -o HTTP.o
+g++ -g -Werror -Wall -I include -I shared/include -c HttpService.cpp -o HttpService.o
+g++ -g -Werror -Wall -I include -I shared/include -c HttpUtils.cpp -o HttpUtils.o
+g++ -g -Werror -Wall -I include -I shared/include -c FileService.cpp -o FileService.o
+g++ -g -Werror -Wall -I include -I shared/include -c dthread.cpp -o dthread.o
+g++ -g -Werror -Wall -I include -I shared/include -c shared/WwwFormEncodedDict.cpp -o WwwFormEncodedDict.o
+g++ -g -Werror -Wall -I include -I shared/include -c shared/StringUtils.cpp -o StringUtils.o
+g++ -g -Werror -Wall -I include -I shared/include -c shared/Base64.cpp -o Base64.o
+g++ -g -Werror -Wall -I include -I shared/include -c shared/HttpClient.cpp -o HttpClient.o
+g++ -g -Werror -Wall -I include -I shared/include -c shared/HTTPClientResponse.cpp -o HTTPClientResponse.o
+g++ -g -Werror -Wall -I include -I shared/include -c DistributedFileSystemService.cpp -o DistributedFileSystemService.o
+g++ -g -Werror -Wall -I include -I shared/include -c LocalFileSystem.cpp -o LocalFileSystem.o
+LocalFileSystem.cpp:19:6: error: no declaration matches ‘void LocalFileSystem::saveNewInode(int, inode_t*)’
+   19 | void LocalFileSystem::saveNewInode(int inodeNumber, inode_t *inode)
+      |      ^~~~~~~~~~~~~~~
+LocalFileSystem.cpp:19:6: note: no functions named ‘void LocalFileSystem::saveNewInode(int, inode_t*)’
+In file included from LocalFileSystem.cpp:7:
+include/LocalFileSystem.h:47:7: note: ‘class LocalFileSystem’ defined here
+   47 | class LocalFileSystem {
+      |       ^~~~~~~~~~~~~~~
+LocalFileSystem.cpp:33:5: error: no declaration matches ‘int LocalFileSystem::allocateInode()’
+   33 | int LocalFileSystem::allocateInode()
+      |     ^~~~~~~~~~~~~~~
+LocalFileSystem.cpp:33:5: note: no functions named ‘int LocalFileSystem::allocateInode()’
+In file included from LocalFileSystem.cpp:7:
+include/LocalFileSystem.h:47:7: note: ‘class LocalFileSystem’ defined here
+   47 | class LocalFileSystem {
+      |       ^~~~~~~~~~~~~~~
+LocalFileSystem.cpp:61:5: error: no declaration matches ‘int LocalFileSystem::allocateDataBlock()’
+   61 | int LocalFileSystem::allocateDataBlock()
+      |     ^~~~~~~~~~~~~~~
+LocalFileSystem.cpp:61:5: note: no functions named ‘int LocalFileSystem::allocateDataBlock()’
+In file included from LocalFileSystem.cpp:7:
+include/LocalFileSystem.h:47:7: note: ‘class LocalFileSystem’ defined here
+   47 | class LocalFileSystem {
+      |       ^~~~~~~~~~~~~~~
+LocalFileSystem.cpp: In member function ‘int LocalFileSystem::create(int, int, std::string)’:
+LocalFileSystem.cpp:272:21: error: ‘allocateInode’ was not declared in this scope
+  272 |   int newInodeNum = allocateInode();
+      |                     ^~~~~~~~~~~~~
+LocalFileSystem.cpp:281:3: error: ‘saveNewInode’ was not declared in this scope; did you mean ‘newInode’?
+  281 |   saveNewInode(newInodeNum, &newInode);
+      |   ^~~~~~~~~~~~
+      |   newInode
+LocalFileSystem.cpp: In member function ‘int LocalFileSystem::write(int, const void*, int)’:
+LocalFileSystem.cpp:334:20: error: ‘allocateDataBlock’ was not declared in this scope
+  334 |     int newBlock = allocateDataBlock();
+      |                    ^~~~~~~~~~~~~~~~~
+LocalFileSystem.cpp:344:28: error: comparison of integer expressions of different signedness: ‘size_t’ {aka ‘long unsigned int’} and ‘int’ [-Werror=sign-compare]
+  344 |   for (size_t idx = 0; idx < requiredAmountOfBlocks; idx++)
+      |                        ~~~~^~~~~~~~~~~~~~~~~~~~~~~~
+LocalFileSystem.cpp:364:3: error: ‘saveNewInode’ was not declared in this scope
+  364 |   saveNewInode(inodeNumber, &fileInode);
+      |   ^~~~~~~~~~~~
+LocalFileSystem.cpp: In member function ‘int LocalFileSystem::unlink(int, std::string)’:
+LocalFileSystem.cpp:400:28: error: comparison of integer expressions of different signedness: ‘size_t’ {aka ‘long unsigned int’} and ‘int’ [-Werror=sign-compare]
+  400 |   for (size_t idx = 0; idx < numOfBlocks; idx++)
+      |                        ~~~~^~~~~~~~~~~~~
+cc1plus: all warnings being treated as errors
+make: *** [Makefile:52: LocalFileSystem.o] Error 1
+test 1: rc incorrect
+  what results should be found in file: tests/1.rc
+  what results produced by your program: tests-out/1.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/1.rc tests-out/1.rc
+test 2: rc incorrect
+  what results should be found in file: tests/2.rc
+  what results produced by your program: tests-out/2.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/2.rc tests-out/2.rc
+test 3: rc incorrect
+  what results should be found in file: tests/3.rc
+  what results produced by your program: tests-out/3.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/3.rc tests-out/3.rc
+test 4: rc incorrect
+  what results should be found in file: tests/4.rc
+  what results produced by your program: tests-out/4.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/4.rc tests-out/4.rc
+test 5: rc incorrect
+  what results should be found in file: tests/5.rc
+  what results produced by your program: tests-out/5.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/5.rc tests-out/5.rc
+test 6: rc incorrect
+  what results should be found in file: tests/6.rc
+  what results produced by your program: tests-out/6.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/6.rc tests-out/6.rc
+test 7: rc incorrect
+  what results should be found in file: tests/7.rc
+  what results produced by your program: tests-out/7.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/7.rc tests-out/7.rc
+test 8: rc incorrect
+  what results should be found in file: tests/8.rc
+  what results produced by your program: tests-out/8.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/8.rc tests-out/8.rc
+test 9: rc incorrect
+  what results should be found in file: tests/9.rc
+  what results produced by your program: tests-out/9.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/9.rc tests-out/9.rc
+test 10: rc incorrect
+  what results should be found in file: tests/10.rc
+  what results produced by your program: tests-out/10.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/10.rc tests-out/10.rc
+test 11: rc incorrect
+  what results should be found in file: tests/11.rc
+  what results produced by your program: tests-out/11.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/11.rc tests-out/11.rc
+test 12: rc incorrect
+  what results should be found in file: tests/12.rc
+  what results produced by your program: tests-out/12.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/12.rc tests-out/12.rc
+test 13: rc incorrect
+  what results should be found in file: tests/13.rc
+  what results produced by your program: tests-out/13.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/13.rc tests-out/13.rc
+test 14: rc incorrect
+  what results should be found in file: tests/14.rc
+  what results produced by your program: tests-out/14.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/14.rc tests-out/14.rc
+test 15: rc incorrect
+  what results should be found in file: tests/15.rc
+  what results produced by your program: tests-out/15.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/15.rc tests-out/15.rc
+test 16: rc incorrect
+  what results should be found in file: tests/16.rc
+  what results produced by your program: tests-out/16.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/16.rc tests-out/16.rc
+test 17: rc incorrect
+  what results should be found in file: tests/17.rc
+  what results produced by your program: tests-out/17.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/17.rc tests-out/17.rc
+test 18: err incorrect
+  what results should be found in file: tests/18.err
+  what results produced by your program: tests-out/18.err
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/18.err tests-out/18.err
+test 19: err incorrect
+  what results should be found in file: tests/19.err
+  what results produced by your program: tests-out/19.err
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/19.err tests-out/19.err
+test 20: err incorrect
+  what results should be found in file: tests/20.err
+  what results produced by your program: tests-out/20.err
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/20.err tests-out/20.err
+test 21: err incorrect
+  what results should be found in file: tests/21.err
+  what results produced by your program: tests-out/21.err
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/21.err tests-out/21.err
+test 22: err incorrect
+  what results should be found in file: tests/22.err
+  what results produced by your program: tests-out/22.err
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/22.err tests-out/22.err
+test 23: rc incorrect
+  what results should be found in file: tests/23.rc
+  what results produced by your program: tests-out/23.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/23.rc tests-out/23.rc
+test 24: rc incorrect
+  what results should be found in file: tests/24.rc
+  what results produced by your program: tests-out/24.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/24.rc tests-out/24.rc
+test 25: rc incorrect
+  what results should be found in file: tests/25.rc
+  what results produced by your program: tests-out/25.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/25.rc tests-out/25.rc
+test 26: rc incorrect
+  what results should be found in file: tests/26.rc
+  what results produced by your program: tests-out/26.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/26.rc tests-out/26.rc
+test 27: rc incorrect
+  what results should be found in file: tests/27.rc
+  what results produced by your program: tests-out/27.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/27.rc tests-out/27.rc
+test 28: err incorrect
+  what results should be found in file: tests/28.err
+  what results produced by your program: tests-out/28.err
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/28.err tests-out/28.err
+test 29: rc incorrect
+  what results should be found in file: tests/29.rc
+  what results produced by your program: tests-out/29.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/29.rc tests-out/29.rc
+test 30: rc incorrect
+  what results should be found in file: tests/30.rc
+  what results produced by your program: tests-out/30.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/30.rc tests-out/30.rc
+test 31: rc incorrect
+  what results should be found in file: tests/31.rc
+  what results produced by your program: tests-out/31.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/31.rc tests-out/31.rc
+test 32: rc incorrect
+  what results should be found in file: tests/32.rc
+  what results produced by your program: tests-out/32.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/32.rc tests-out/32.rc
+test 33: err incorrect
+  what results should be found in file: tests/33.err
+  what results produced by your program: tests-out/33.err
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/33.err tests-out/33.err
+test 34: rc incorrect
+  what results should be found in file: tests/34.rc
+  what results produced by your program: tests-out/34.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/34.rc tests-out/34.rc
+test 35: rc incorrect
+  what results should be found in file: tests/35.rc
+  what results produced by your program: tests-out/35.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/35.rc tests-out/35.rc
+Due date: 2026-06-03T23:59:00.000000-07:00 late time used in previous projects: 0s
+Late time available for this project: 172800s
+Checking late time
+Submission is on time
+Read only tests
+Tests 1 - 13
+Points: 50
+--------------------
+
+ds3touch and ds3mkdir functionality
+Tests 14 - 17
+Points: 8
+--------------------
+
+ds3touch and ds3mkdir error handling
+Tests 18 - 22
+Points: 7
+--------------------
+
+ds3cp functionality
+Tests 23 - 27
+Points: 7
+--------------------
+
+ds3cp error handling
+Tests 28 - 28
+Points: 7
+--------------------
+
+ds3rm functionality
+Tests 29 - 31
+Points: 7
+--------------------
+
+ds3rm error handling
+Tests 32 - 33
+Points: 7
+--------------------
+
+End to end tests
+Tests 34 - 35
+Points: 7
+--------------------"
+
+Before we do anything else tutor, I got these errors from my autograder and want to correct it first before implementing @[gunrock_web/ds3rm.cpp]. And so I need to double check @[gunrock_web/LocalFileSystem.cpp] and @[gunrock_web/include/LocalFileSystem.h] files.
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-06-02T11:34:50-07:00.
+
+The user has mentioned some items in the form @[ITEM]. Here is extra information about the items that were mentioned by the user, in the order that they appear:
+
+@[gunrock_web/ds3rm.cpp] is a [File]:
+/home/hades/Delete Later/ecs150-projects/project4/gunrock_web/ds3rm.cpp
+@[gunrock_web/LocalFileSystem.cpp] is a [File]:
+/home/hades/Delete Later/ecs150-projects/project4/gunrock_web/LocalFileSystem.cpp
+@[gunrock_web/include/LocalFileSystem.h] is a [File]:
+/home/hades/Delete Later/ecs150-projects/project4/gunrock_web/include/LocalFileSystem.h
+</ADDITIONAL_METADATA>
+<USER_REQUEST>
+"g++ -g -Werror -Wall -I include -I shared/include -c gunrock.cpp -o gunrock.o
+g++ -g -Werror -Wall -I include -I shared/include -c MyServerSocket.cpp -o MyServerSocket.o
+g++ -g -Werror -Wall -I include -I shared/include -c shared/MySocket.cpp -o MySocket.o
+g++ -g -Werror -Wall -I include -I shared/include -c HTTPRequest.cpp -o HTTPRequest.o
+g++ -g -Werror -Wall -I include -I shared/include -c HTTPResponse.cpp -o HTTPResponse.o
+gcc -g -Werror -Wall -I include -I shared/include -c http_parser.c -o http_parser.o
+g++ -g -Werror -Wall -I include -I shared/include -c HTTP.cpp -o HTTP.o
+g++ -g -Werror -Wall -I include -I shared/include -c HttpService.cpp -o HttpService.o
+g++ -g -Werror -Wall -I include -I shared/include -c HttpUtils.cpp -o HttpUtils.o
+g++ -g -Werror -Wall -I include -I shared/include -c FileService.cpp -o FileService.o
+g++ -g -Werror -Wall -I include -I shared/include -c dthread.cpp -o dthread.o
+g++ -g -Werror -Wall -I include -I shared/include -c shared/WwwFormEncodedDict.cpp -o WwwFormEncodedDict.o
+g++ -g -Werror -Wall -I include -I shared/include -c shared/StringUtils.cpp -o StringUtils.o
+g++ -g -Werror -Wall -I include -I shared/include -c shared/Base64.cpp -o Base64.o
+g++ -g -Werror -Wall -I include -I shared/include -c shared/HttpClient.cpp -o HttpClient.o
+g++ -g -Werror -Wall -I include -I shared/include -c shared/HTTPClientResponse.cpp -o HTTPClientResponse.o
+g++ -g -Werror -Wall -I include -I shared/include -c DistributedFileSystemService.cpp -o DistributedFileSystemService.o
+g++ -g -Werror -Wall -I include -I shared/include -c LocalFileSystem.cpp -o LocalFileSystem.o
+LocalFileSystem.cpp: In member function ‘int LocalFileSystem::create(int, int, std::string)’:
+LocalFileSystem.cpp:202:21: error: ‘allocateInode’ was not declared in this scope
+  202 |   int newInodeNum = allocateInode();
+      |                     ^~~~~~~~~~~~~
+LocalFileSystem.cpp:211:3: error: ‘saveNewInode’ was not declared in this scope; did you mean ‘newInode’?
+  211 |   saveNewInode(newInodeNum, &newInode);
+      |   ^~~~~~~~~~~~
+      |   newInode
+LocalFileSystem.cpp: In member function ‘int LocalFileSystem::write(int, const void*, int)’:
+LocalFileSystem.cpp:264:20: error: ‘allocateDataBlock’ was not declared in this scope
+  264 |     int newBlock = allocateDataBlock();
+      |                    ^~~~~~~~~~~~~~~~~
+LocalFileSystem.cpp:274:28: error: comparison of integer expressions of different signedness: ‘size_t’ {aka ‘long unsigned int’} and ‘int’ [-Werror=sign-compare]
+  274 |   for (size_t idx = 0; idx < requiredAmountOfBlocks; idx++)
+      |                        ~~~~^~~~~~~~~~~~~~~~~~~~~~~~
+LocalFileSystem.cpp:294:3: error: ‘saveNewInode’ was not declared in this scope
+  294 |   saveNewInode(inodeNumber, &fileInode);
+      |   ^~~~~~~~~~~~
+LocalFileSystem.cpp: In member function ‘int LocalFileSystem::unlink(int, std::string)’:
+LocalFileSystem.cpp:330:28: error: comparison of integer expressions of different signedness: ‘size_t’ {aka ‘long unsigned int’} and ‘int’ [-Werror=sign-compare]
+  330 |   for (size_t idx = 0; idx < numOfBlocks; idx++)
+      |                        ~~~~^~~~~~~~~~~~~
+LocalFileSystem.cpp: In function ‘void saveNewInode(int, inode_t*)’:
+LocalFileSystem.cpp:380:3: error: ‘readSuperBlock’ was not declared in this scope; did you mean ‘superBlock’?
+  380 |   readSuperBlock(&superBlock);
+      |   ^~~~~~~~~~~~~~
+      |   superBlock
+LocalFileSystem.cpp:383:3: error: ‘readInodeRegion’ was not declared in this scope
+  383 |   readInodeRegion(&superBlock, inodesArray);
+      |   ^~~~~~~~~~~~~~~
+LocalFileSystem.cpp:386:3: error: ‘writeInodeRegion’ was not declared in this scope
+  386 |   writeInodeRegion(&superBlock, inodesArray);
+      |   ^~~~~~~~~~~~~~~~
+LocalFileSystem.cpp: In function ‘int allocateInode()’:
+LocalFileSystem.cpp:394:3: error: ‘readSuperBlock’ was not declared in this scope; did you mean ‘superBlock’?
+  394 |   readSuperBlock(&superBlock);
+      |   ^~~~~~~~~~~~~~
+      |   superBlock
+LocalFileSystem.cpp:398:3: error: ‘readInodeBitmap’ was not declared in this scope; did you mean ‘inodeBitmap’?
+  398 |   readInodeBitmap(&superBlock, inodeBitmap);
+      |   ^~~~~~~~~~~~~~~
+      |   inodeBitmap
+LocalFileSystem.cpp:408:9: error: ‘writeInodeBitmap’ was not declared in this scope; did you mean ‘inodeBitmap’?
+  408 |         writeInodeBitmap(&superBlock, inodeBitmap);
+      |         ^~~~~~~~~~~~~~~~
+      |         inodeBitmap
+LocalFileSystem.cpp: At global scope:
+LocalFileSystem.cpp:419:5: error: no declaration matches ‘int LocalFileSystem::allocateDataBlock()’
+  419 | int LocalFileSystem::allocateDataBlock()
+      |     ^~~~~~~~~~~~~~~
+LocalFileSystem.cpp:419:5: note: no functions named ‘int LocalFileSystem::allocateDataBlock()’
+In file included from LocalFileSystem.cpp:7:
+include/LocalFileSystem.h:47:7: note: ‘class LocalFileSystem’ defined here
+   47 | class LocalFileSystem {
+      |       ^~~~~~~~~~~~~~~
+cc1plus: all warnings being treated as errors
+make: *** [Makefile:52: LocalFileSystem.o] Error 1
+test 1: rc incorrect
+  what results should be found in file: tests/1.rc
+  what results produced by your program: tests-out/1.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/1.rc tests-out/1.rc
+test 2: rc incorrect
+  what results should be found in file: tests/2.rc
+  what results produced by your program: tests-out/2.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/2.rc tests-out/2.rc
+test 3: rc incorrect
+  what results should be found in file: tests/3.rc
+  what results produced by your program: tests-out/3.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/3.rc tests-out/3.rc
+test 4: rc incorrect
+  what results should be found in file: tests/4.rc
+  what results produced by your program: tests-out/4.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/4.rc tests-out/4.rc
+test 5: rc incorrect
+  what results should be found in file: tests/5.rc
+  what results produced by your program: tests-out/5.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/5.rc tests-out/5.rc
+test 6: rc incorrect
+  what results should be found in file: tests/6.rc
+  what results produced by your program: tests-out/6.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/6.rc tests-out/6.rc
+test 7: rc incorrect
+  what results should be found in file: tests/7.rc
+  what results produced by your program: tests-out/7.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/7.rc tests-out/7.rc
+test 8: rc incorrect
+  what results should be found in file: tests/8.rc
+  what results produced by your program: tests-out/8.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/8.rc tests-out/8.rc
+test 9: rc incorrect
+  what results should be found in file: tests/9.rc
+  what results produced by your program: tests-out/9.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/9.rc tests-out/9.rc
+test 10: rc incorrect
+  what results should be found in file: tests/10.rc
+  what results produced by your program: tests-out/10.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/10.rc tests-out/10.rc
+test 11: rc incorrect
+  what results should be found in file: tests/11.rc
+  what results produced by your program: tests-out/11.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/11.rc tests-out/11.rc
+test 12: rc incorrect
+  what results should be found in file: tests/12.rc
+  what results produced by your program: tests-out/12.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/12.rc tests-out/12.rc
+test 13: rc incorrect
+  what results should be found in file: tests/13.rc
+  what results produced by your program: tests-out/13.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/13.rc tests-out/13.rc
+test 14: rc incorrect
+  what results should be found in file: tests/14.rc
+  what results produced by your program: tests-out/14.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/14.rc tests-out/14.rc
+test 15: rc incorrect
+  what results should be found in file: tests/15.rc
+  what results produced by your program: tests-out/15.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/15.rc tests-out/15.rc
+test 16: rc incorrect
+  what results should be found in file: tests/16.rc
+  what results produced by your program: tests-out/16.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/16.rc tests-out/16.rc
+test 17: rc incorrect
+  what results should be found in file: tests/17.rc
+  what results produced by your program: tests-out/17.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/17.rc tests-out/17.rc
+test 18: err incorrect
+  what results should be found in file: tests/18.err
+  what results produced by your program: tests-out/18.err
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/18.err tests-out/18.err
+test 19: err incorrect
+  what results should be found in file: tests/19.err
+  what results produced by your program: tests-out/19.err
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/19.err tests-out/19.err
+test 20: err incorrect
+  what results should be found in file: tests/20.err
+  what results produced by your program: tests-out/20.err
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/20.err tests-out/20.err
+test 21: err incorrect
+  what results should be found in file: tests/21.err
+  what results produced by your program: tests-out/21.err
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/21.err tests-out/21.err
+test 22: err incorrect
+  what results should be found in file: tests/22.err
+  what results produced by your program: tests-out/22.err
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/22.err tests-out/22.err
+test 23: rc incorrect
+  what results should be found in file: tests/23.rc
+  what results produced by your program: tests-out/23.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/23.rc tests-out/23.rc
+test 24: rc incorrect
+  what results should be found in file: tests/24.rc
+  what results produced by your program: tests-out/24.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/24.rc tests-out/24.rc
+test 25: rc incorrect
+  what results should be found in file: tests/25.rc
+  what results produced by your program: tests-out/25.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/25.rc tests-out/25.rc
+test 26: rc incorrect
+  what results should be found in file: tests/26.rc
+  what results produced by your program: tests-out/26.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/26.rc tests-out/26.rc
+test 27: rc incorrect
+  what results should be found in file: tests/27.rc
+  what results produced by your program: tests-out/27.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/27.rc tests-out/27.rc
+test 28: err incorrect
+  what results should be found in file: tests/28.err
+  what results produced by your program: tests-out/28.err
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/28.err tests-out/28.err
+test 29: rc incorrect
+  what results should be found in file: tests/29.rc
+  what results produced by your program: tests-out/29.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/29.rc tests-out/29.rc
+test 30: rc incorrect
+  what results should be found in file: tests/30.rc
+  what results produced by your program: tests-out/30.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/30.rc tests-out/30.rc
+test 31: rc incorrect
+  what results should be found in file: tests/31.rc
+  what results produced by your program: tests-out/31.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/31.rc tests-out/31.rc
+test 32: rc incorrect
+  what results should be found in file: tests/32.rc
+  what results produced by your program: tests-out/32.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/32.rc tests-out/32.rc
+test 33: err incorrect
+  what results should be found in file: tests/33.err
+  what results produced by your program: tests-out/33.err
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/33.err tests-out/33.err
+test 34: rc incorrect
+  what results should be found in file: tests/34.rc
+  what results produced by your program: tests-out/34.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/34.rc tests-out/34.rc
+test 35: rc incorrect
+  what results should be found in file: tests/35.rc
+  what results produced by your program: tests-out/35.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/35.rc tests-out/35.rc
+Due date: 2026-06-03T23:59:00.000000-07:00 late time used in previous projects: 0s
+Late time available for this project: 172800s
+Checking late time
+Submission is on time
+Read only tests
+Tests 1 - 13
+Points: 50
+--------------------
+
+ds3touch and ds3mkdir functionality
+Tests 14 - 17
+Points: 8
+--------------------
+
+ds3touch and ds3mkdir error handling
+Tests 18 - 22
+Points: 7
+--------------------
+
+ds3cp functionality
+Tests 23 - 27
+Points: 7
+--------------------
+
+ds3cp error handling
+Tests 28 - 28
+Points: 7
+--------------------
+
+ds3rm functionality
+Tests 29 - 31
+Points: 7
+--------------------
+
+ds3rm error handling
+Tests 32 - 33
+Points: 7
+--------------------
+
+End to end tests
+Tests 34 - 35
+Points: 7
+--------------------"
+
+@[gunrock_web/LocalFileSystem.cpp] and @[gunrock_web/include/LocalFileSystem.h] are still getting errors tutor.
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-06-02T11:43:43-07:00.
+
+The user has mentioned some items in the form @[ITEM]. Here is extra information about the items that were mentioned by the user, in the order that they appear:
+
+@[gunrock_web/LocalFileSystem.cpp] is a [File]:
+/home/hades/Delete Later/ecs150-projects/project4/gunrock_web/LocalFileSystem.cpp
+@[gunrock_web/include/LocalFileSystem.h] is a [File]:
+/home/hades/Delete Later/ecs150-projects/project4/gunrock_web/include/LocalFileSystem.h
+</ADDITIONAL_METADATA>

@@ -1,0 +1,807 @@
+<USER_REQUEST>
+"int LocalFileSystem::create(int parentInodeNumber, int type, string name)
+{
+  int lookupInode = lookup(parentInodeNumber, name);
+
+  if ((lookupInode != -ENOTFOUND) || (lookupInode != -EINVALIDINODE))
+  {
+    inode_t fileInode;
+    int statReturnCode = stat(lookupInode, &fileInode);
+
+    if (statReturnCode != -EINVALIDINODE)
+    {
+      if (fileInode.type == type)
+      {
+        return lookupInode;
+      }
+      else
+      {
+        return -EINVALIDTYPE;
+      }
+    }
+  }
+
+  return 0;
+}"
+
+This was what I came up with tutor, but I'm not sure if I created the logic properly.
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-06-01T11:04:51-07:00.
+</ADDITIONAL_METADATA>
+<USER_REQUEST>
+"int LocalFileSystem::create(int parentInodeNumber, int type, string name)
+{
+  if (name.length() > 28)
+  {
+    return -EINVALIDNAME;
+  }
+
+  int lookupInode = lookup(parentInodeNumber, name);
+
+  if (lookupInode >= 0)
+  {
+    inode_t fileInode;
+    int statReturnCode = stat(lookupInode, &fileInode);
+
+    if (statReturnCode != -EINVALIDINODE)
+    {
+      if (fileInode.type == type)
+      {
+        return lookupInode;
+      }
+      else
+      {
+        return -EINVALIDTYPE;
+      }
+    }
+  }
+  else if (lookupInode == -EINVALIDINODE)
+  {
+    return -EINVALIDINODE;
+  }
+
+  return 0;
+}"
+
+Here are some of the iterations that I have made tutor.
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-06-01T11:14:10-07:00.
+</ADDITIONAL_METADATA>
+<USER_REQUEST>
+"void LocalFileSystem::saveNewInode(int inodeNumber, inode_t *inode)
+{
+  super_t superBlock;
+  readSuperBlock(&superBlock);
+
+  inode_t *inodesArray = new inode_t[superBlock.num_inodes];
+  readInodeRegion(&superBlock, inodesArray);
+
+  inodesArray[inodeNumber] = *inode;
+  writeInodeRegion(&superBlock, inodesArray);
+
+  delete[] inodesArray;
+}"
+
+"int LocalFileSystem::create(int parentInodeNumber, int type, string name)
+{
+  if (name.length() > 28)
+  {
+    return -EINVALIDNAME;
+  }
+
+  int lookupInode = lookup(parentInodeNumber, name);
+
+  if (lookupInode >= 0)
+  {
+    inode_t fileInode;
+    int statReturnCode = stat(lookupInode, &fileInode);
+
+    if (statReturnCode != -EINVALIDINODE)
+    {
+      if (fileInode.type == type)
+      {
+        return lookupInode;
+      }
+      else
+      {
+        return -EINVALIDTYPE;
+      }
+    }
+  }
+  else if (lookupInode == -EINVALIDINODE)
+  {
+    return -EINVALIDINODE;
+  }
+
+  int newInodeNum = allocateInode();
+  if (newInodeNum == -ENOTENOUGHSPACE)
+  {
+    return -ENOTENOUGHSPACE;
+  }
+
+  inode_t newInode;
+  newInode.size = 0;
+  newInode.type = type;
+
+  saveNewInode(newInodeNum, &newInode);
+
+  return 0;
+}"
+
+This is what I came up with for my new saveNewInode() function tutor.
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-06-01T11:31:54-07:00.
+</ADDITIONAL_METADATA>
+<USER_REQUEST>
+"int LocalFileSystem::create(int parentInodeNumber, int type, string name)
+{
+  if (name.length() > 28)
+  {
+    return -EINVALIDNAME;
+  }
+
+  int lookupInode = lookup(parentInodeNumber, name);
+
+  if (lookupInode >= 0)
+  {
+    inode_t fileInode;
+    int statReturnCode = stat(lookupInode, &fileInode);
+
+    if (statReturnCode != -EINVALIDINODE)
+    {
+      if (fileInode.type == type)
+      {
+        return lookupInode;
+      }
+      else
+      {
+        return -EINVALIDTYPE;
+      }
+    }
+  }
+  else if (lookupInode == -EINVALIDINODE)
+  {
+    return -EINVALIDINODE;
+  }
+
+  int newInodeNum = allocateInode();
+  if (newInodeNum == -ENOTENOUGHSPACE)
+  {
+    return -ENOTENOUGHSPACE;
+  }
+
+  inode_t newInode;
+  newInode.size = 0;
+  newInode.type = type;
+  saveNewInode(newInodeNum, &newInode);
+
+  inode_t parentInode;
+  stat(parentInodeNumber, &parentInode);
+
+  char *buffer = new char[parentInode.size + sizeof(dir_ent_t)];
+  read(parentInodeNumber, buffer, parentInode.size);
+
+  dir_ent_t newEntry;
+  newEntry.inum = newInodeNum;
+  strcpy(newEntry.name, name.c_str());
+  memcpy((buffer + parentInode.size), &newEntry, sizeof(dir_ent_t));
+
+  delete[] buffer;
+  return 0;
+}"
+
+Okay tutor, this code is all of the iterations that I have made. What do you think?
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-06-01T14:40:13-07:00.
+</ADDITIONAL_METADATA>
+<USER_REQUEST>
+"g++ -g -Werror -Wall -I include -I shared/include -c gunrock.cpp -o gunrock.o
+g++ -g -Werror -Wall -I include -I shared/include -c MyServerSocket.cpp -o MyServerSocket.o
+g++ -g -Werror -Wall -I include -I shared/include -c shared/MySocket.cpp -o MySocket.o
+g++ -g -Werror -Wall -I include -I shared/include -c HTTPRequest.cpp -o HTTPRequest.o
+g++ -g -Werror -Wall -I include -I shared/include -c HTTPResponse.cpp -o HTTPResponse.o
+gcc -g -Werror -Wall -I include -I shared/include -c http_parser.c -o http_parser.o
+g++ -g -Werror -Wall -I include -I shared/include -c HTTP.cpp -o HTTP.o
+g++ -g -Werror -Wall -I include -I shared/include -c HttpService.cpp -o HttpService.o
+g++ -g -Werror -Wall -I include -I shared/include -c HttpUtils.cpp -o HttpUtils.o
+g++ -g -Werror -Wall -I include -I shared/include -c FileService.cpp -o FileService.o
+g++ -g -Werror -Wall -I include -I shared/include -c dthread.cpp -o dthread.o
+g++ -g -Werror -Wall -I include -I shared/include -c shared/WwwFormEncodedDict.cpp -o WwwFormEncodedDict.o
+g++ -g -Werror -Wall -I include -I shared/include -c shared/StringUtils.cpp -o StringUtils.o
+g++ -g -Werror -Wall -I include -I shared/include -c shared/Base64.cpp -o Base64.o
+g++ -g -Werror -Wall -I include -I shared/include -c shared/HttpClient.cpp -o HttpClient.o
+g++ -g -Werror -Wall -I include -I shared/include -c shared/HTTPClientResponse.cpp -o HTTPClientResponse.o
+g++ -g -Werror -Wall -I include -I shared/include -c DistributedFileSystemService.cpp -o DistributedFileSystemService.o
+g++ -g -Werror -Wall -I include -I shared/include -c LocalFileSystem.cpp -o LocalFileSystem.o
+LocalFileSystem.cpp:19:6: error: no declaration matches ‘void LocalFileSystem::saveNewInode(int, inode_t*)’
+   19 | void LocalFileSystem::saveNewInode(int inodeNumber, inode_t *inode)
+      |      ^~~~~~~~~~~~~~~
+LocalFileSystem.cpp:19:6: note: no functions named ‘void LocalFileSystem::saveNewInode(int, inode_t*)’
+In file included from LocalFileSystem.cpp:7:
+include/LocalFileSystem.h:47:7: note: ‘class LocalFileSystem’ defined here
+   47 | class LocalFileSystem {
+      |       ^~~~~~~~~~~~~~~
+LocalFileSystem.cpp:33:5: error: no declaration matches ‘int LocalFileSystem::allocateInode()’
+   33 | int LocalFileSystem::allocateInode()
+      |     ^~~~~~~~~~~~~~~
+LocalFileSystem.cpp:33:5: note: no functions named ‘int LocalFileSystem::allocateInode()’
+In file included from LocalFileSystem.cpp:7:
+include/LocalFileSystem.h:47:7: note: ‘class LocalFileSystem’ defined here
+   47 | class LocalFileSystem {
+      |       ^~~~~~~~~~~~~~~
+LocalFileSystem.cpp:61:5: error: no declaration matches ‘int LocalFileSystem::allocateDataBlock()’
+   61 | int LocalFileSystem::allocateDataBlock()
+      |     ^~~~~~~~~~~~~~~
+LocalFileSystem.cpp:61:5: note: no functions named ‘int LocalFileSystem::allocateDataBlock()’
+In file included from LocalFileSystem.cpp:7:
+include/LocalFileSystem.h:47:7: note: ‘class LocalFileSystem’ defined here
+   47 | class LocalFileSystem {
+      |       ^~~~~~~~~~~~~~~
+LocalFileSystem.cpp: In member function ‘int LocalFileSystem::create(int, int, std::string)’:
+LocalFileSystem.cpp:272:21: error: ‘allocateInode’ was not declared in this scope
+  272 |   int newInodeNum = allocateInode();
+      |                     ^~~~~~~~~~~~~
+LocalFileSystem.cpp:281:3: error: ‘saveNewInode’ was not declared in this scope; did you mean ‘newInode’?
+  281 |   saveNewInode(newInodeNum, &newInode);
+      |   ^~~~~~~~~~~~
+      |   newInode
+LocalFileSystem.cpp: In member function ‘int LocalFileSystem::write(int, const void*, int)’:
+LocalFileSystem.cpp:334:20: error: ‘allocateDataBlock’ was not declared in this scope
+  334 |     int newBlock = allocateDataBlock();
+      |                    ^~~~~~~~~~~~~~~~~
+LocalFileSystem.cpp:344:28: error: comparison of integer expressions of different signedness: ‘size_t’ {aka ‘long unsigned int’} and ‘int’ [-Werror=sign-compare]
+  344 |   for (size_t idx = 0; idx < requiredAmountOfBlocks; idx++)
+      |                        ~~~~^~~~~~~~~~~~~~~~~~~~~~~~
+LocalFileSystem.cpp:364:3: error: ‘saveNewInode’ was not declared in this scope
+  364 |   saveNewInode(inodeNumber, &fileInode);
+      |   ^~~~~~~~~~~~
+LocalFileSystem.cpp: In member function ‘int LocalFileSystem::unlink(int, std::string)’:
+LocalFileSystem.cpp:400:28: error: comparison of integer expressions of different signedness: ‘size_t’ {aka ‘long unsigned int’} and ‘int’ [-Werror=sign-compare]
+  400 |   for (size_t idx = 0; idx < numOfBlocks; idx++)
+      |                        ~~~~^~~~~~~~~~~~~
+cc1plus: all warnings being treated as errors
+make: *** [Makefile:52: LocalFileSystem.o] Error 1
+test 1: rc incorrect
+  what results should be found in file: tests/1.rc
+  what results produced by your program: tests-out/1.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/1.rc tests-out/1.rc
+test 2: rc incorrect
+  what results should be found in file: tests/2.rc
+  what results produced by your program: tests-out/2.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/2.rc tests-out/2.rc
+test 3: rc incorrect
+  what results should be found in file: tests/3.rc
+  what results produced by your program: tests-out/3.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/3.rc tests-out/3.rc
+test 4: rc incorrect
+  what results should be found in file: tests/4.rc
+  what results produced by your program: tests-out/4.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/4.rc tests-out/4.rc
+test 5: rc incorrect
+  what results should be found in file: tests/5.rc
+  what results produced by your program: tests-out/5.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/5.rc tests-out/5.rc
+test 6: rc incorrect
+  what results should be found in file: tests/6.rc
+  what results produced by your program: tests-out/6.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/6.rc tests-out/6.rc
+test 7: rc incorrect
+  what results should be found in file: tests/7.rc
+  what results produced by your program: tests-out/7.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/7.rc tests-out/7.rc
+test 8: rc incorrect
+  what results should be found in file: tests/8.rc
+  what results produced by your program: tests-out/8.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/8.rc tests-out/8.rc
+test 9: rc incorrect
+  what results should be found in file: tests/9.rc
+  what results produced by your program: tests-out/9.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/9.rc tests-out/9.rc
+test 10: rc incorrect
+  what results should be found in file: tests/10.rc
+  what results produced by your program: tests-out/10.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/10.rc tests-out/10.rc
+test 11: rc incorrect
+  what results should be found in file: tests/11.rc
+  what results produced by your program: tests-out/11.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/11.rc tests-out/11.rc
+test 12: rc incorrect
+  what results should be found in file: tests/12.rc
+  what results produced by your program: tests-out/12.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/12.rc tests-out/12.rc
+test 13: rc incorrect
+  what results should be found in file: tests/13.rc
+  what results produced by your program: tests-out/13.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/13.rc tests-out/13.rc
+test 14: rc incorrect
+  what results should be found in file: tests/14.rc
+  what results produced by your program: tests-out/14.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/14.rc tests-out/14.rc
+test 15: rc incorrect
+  what results should be found in file: tests/15.rc
+  what results produced by your program: tests-out/15.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/15.rc tests-out/15.rc
+test 16: rc incorrect
+  what results should be found in file: tests/16.rc
+  what results produced by your program: tests-out/16.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/16.rc tests-out/16.rc
+test 17: rc incorrect
+  what results should be found in file: tests/17.rc
+  what results produced by your program: tests-out/17.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/17.rc tests-out/17.rc
+test 18: err incorrect
+  what results should be found in file: tests/18.err
+  what results produced by your program: tests-out/18.err
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/18.err tests-out/18.err
+test 19: err incorrect
+  what results should be found in file: tests/19.err
+  what results produced by your program: tests-out/19.err
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/19.err tests-out/19.err
+test 20: err incorrect
+  what results should be found in file: tests/20.err
+  what results produced by your program: tests-out/20.err
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/20.err tests-out/20.err
+test 21: err incorrect
+  what results should be found in file: tests/21.err
+  what results produced by your program: tests-out/21.err
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/21.err tests-out/21.err
+test 22: err incorrect
+  what results should be found in file: tests/22.err
+  what results produced by your program: tests-out/22.err
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/22.err tests-out/22.err
+test 23: rc incorrect
+  what results should be found in file: tests/23.rc
+  what results produced by your program: tests-out/23.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/23.rc tests-out/23.rc
+test 24: rc incorrect
+  what results should be found in file: tests/24.rc
+  what results produced by your program: tests-out/24.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/24.rc tests-out/24.rc
+test 25: rc incorrect
+  what results should be found in file: tests/25.rc
+  what results produced by your program: tests-out/25.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/25.rc tests-out/25.rc
+test 26: rc incorrect
+  what results should be found in file: tests/26.rc
+  what results produced by your program: tests-out/26.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/26.rc tests-out/26.rc
+test 27: rc incorrect
+  what results should be found in file: tests/27.rc
+  what results produced by your program: tests-out/27.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/27.rc tests-out/27.rc
+test 28: err incorrect
+  what results should be found in file: tests/28.err
+  what results produced by your program: tests-out/28.err
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/28.err tests-out/28.err
+test 29: rc incorrect
+  what results should be found in file: tests/29.rc
+  what results produced by your program: tests-out/29.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/29.rc tests-out/29.rc
+test 30: rc incorrect
+  what results should be found in file: tests/30.rc
+  what results produced by your program: tests-out/30.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/30.rc tests-out/30.rc
+test 31: rc incorrect
+  what results should be found in file: tests/31.rc
+  what results produced by your program: tests-out/31.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/31.rc tests-out/31.rc
+test 32: rc incorrect
+  what results should be found in file: tests/32.rc
+  what results produced by your program: tests-out/32.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/32.rc tests-out/32.rc
+test 33: err incorrect
+  what results should be found in file: tests/33.err
+  what results produced by your program: tests-out/33.err
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/33.err tests-out/33.err
+test 34: rc incorrect
+  what results should be found in file: tests/34.rc
+  what results produced by your program: tests-out/34.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/34.rc tests-out/34.rc
+test 35: rc incorrect
+  what results should be found in file: tests/35.rc
+  what results produced by your program: tests-out/35.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/35.rc tests-out/35.rc
+Due date: 2026-06-03T23:59:00.000000-07:00 late time used in previous projects: 0s
+Late time available for this project: 172800s
+Checking late time
+Submission is on time
+Read only tests
+Tests 1 - 13
+Points: 50
+--------------------
+
+ds3touch and ds3mkdir functionality
+Tests 14 - 17
+Points: 8
+--------------------
+
+ds3touch and ds3mkdir error handling
+Tests 18 - 22
+Points: 7
+--------------------
+
+ds3cp functionality
+Tests 23 - 27
+Points: 7
+--------------------
+
+ds3cp error handling
+Tests 28 - 28
+Points: 7
+--------------------
+
+ds3rm functionality
+Tests 29 - 31
+Points: 7
+--------------------
+
+ds3rm error handling
+Tests 32 - 33
+Points: 7
+--------------------
+
+End to end tests
+Tests 34 - 35
+Points: 7
+--------------------"
+
+Before we do anything else tutor, I got these errors from my autograder and want to correct it first before implementing @[gunrock_web/ds3rm.cpp]. And so I need to double check @[gunrock_web/LocalFileSystem.cpp] and @[gunrock_web/include/LocalFileSystem.h] files.
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-06-02T11:34:50-07:00.
+
+The user has mentioned some items in the form @[ITEM]. Here is extra information about the items that were mentioned by the user, in the order that they appear:
+
+@[gunrock_web/ds3rm.cpp] is a [File]:
+/home/hades/Delete Later/ecs150-projects/project4/gunrock_web/ds3rm.cpp
+@[gunrock_web/LocalFileSystem.cpp] is a [File]:
+/home/hades/Delete Later/ecs150-projects/project4/gunrock_web/LocalFileSystem.cpp
+@[gunrock_web/include/LocalFileSystem.h] is a [File]:
+/home/hades/Delete Later/ecs150-projects/project4/gunrock_web/include/LocalFileSystem.h
+</ADDITIONAL_METADATA>
+<USER_REQUEST>
+"g++ -g -Werror -Wall -I include -I shared/include -c gunrock.cpp -o gunrock.o
+g++ -g -Werror -Wall -I include -I shared/include -c MyServerSocket.cpp -o MyServerSocket.o
+g++ -g -Werror -Wall -I include -I shared/include -c shared/MySocket.cpp -o MySocket.o
+g++ -g -Werror -Wall -I include -I shared/include -c HTTPRequest.cpp -o HTTPRequest.o
+g++ -g -Werror -Wall -I include -I shared/include -c HTTPResponse.cpp -o HTTPResponse.o
+gcc -g -Werror -Wall -I include -I shared/include -c http_parser.c -o http_parser.o
+g++ -g -Werror -Wall -I include -I shared/include -c HTTP.cpp -o HTTP.o
+g++ -g -Werror -Wall -I include -I shared/include -c HttpService.cpp -o HttpService.o
+g++ -g -Werror -Wall -I include -I shared/include -c HttpUtils.cpp -o HttpUtils.o
+g++ -g -Werror -Wall -I include -I shared/include -c FileService.cpp -o FileService.o
+g++ -g -Werror -Wall -I include -I shared/include -c dthread.cpp -o dthread.o
+g++ -g -Werror -Wall -I include -I shared/include -c shared/WwwFormEncodedDict.cpp -o WwwFormEncodedDict.o
+g++ -g -Werror -Wall -I include -I shared/include -c shared/StringUtils.cpp -o StringUtils.o
+g++ -g -Werror -Wall -I include -I shared/include -c shared/Base64.cpp -o Base64.o
+g++ -g -Werror -Wall -I include -I shared/include -c shared/HttpClient.cpp -o HttpClient.o
+g++ -g -Werror -Wall -I include -I shared/include -c shared/HTTPClientResponse.cpp -o HTTPClientResponse.o
+g++ -g -Werror -Wall -I include -I shared/include -c DistributedFileSystemService.cpp -o DistributedFileSystemService.o
+g++ -g -Werror -Wall -I include -I shared/include -c LocalFileSystem.cpp -o LocalFileSystem.o
+LocalFileSystem.cpp: In member function ‘int LocalFileSystem::create(int, int, std::string)’:
+LocalFileSystem.cpp:202:21: error: ‘allocateInode’ was not declared in this scope
+  202 |   int newInodeNum = allocateInode();
+      |                     ^~~~~~~~~~~~~
+LocalFileSystem.cpp:211:3: error: ‘saveNewInode’ was not declared in this scope; did you mean ‘newInode’?
+  211 |   saveNewInode(newInodeNum, &newInode);
+      |   ^~~~~~~~~~~~
+      |   newInode
+LocalFileSystem.cpp: In member function ‘int LocalFileSystem::write(int, const void*, int)’:
+LocalFileSystem.cpp:264:20: error: ‘allocateDataBlock’ was not declared in this scope
+  264 |     int newBlock = allocateDataBlock();
+      |                    ^~~~~~~~~~~~~~~~~
+LocalFileSystem.cpp:274:28: error: comparison of integer expressions of different signedness: ‘size_t’ {aka ‘long unsigned int’} and ‘int’ [-Werror=sign-compare]
+  274 |   for (size_t idx = 0; idx < requiredAmountOfBlocks; idx++)
+      |                        ~~~~^~~~~~~~~~~~~~~~~~~~~~~~
+LocalFileSystem.cpp:294:3: error: ‘saveNewInode’ was not declared in this scope
+  294 |   saveNewInode(inodeNumber, &fileInode);
+      |   ^~~~~~~~~~~~
+LocalFileSystem.cpp: In member function ‘int LocalFileSystem::unlink(int, std::string)’:
+LocalFileSystem.cpp:330:28: error: comparison of integer expressions of different signedness: ‘size_t’ {aka ‘long unsigned int’} and ‘int’ [-Werror=sign-compare]
+  330 |   for (size_t idx = 0; idx < numOfBlocks; idx++)
+      |                        ~~~~^~~~~~~~~~~~~
+LocalFileSystem.cpp: In function ‘void saveNewInode(int, inode_t*)’:
+LocalFileSystem.cpp:380:3: error: ‘readSuperBlock’ was not declared in this scope; did you mean ‘superBlock’?
+  380 |   readSuperBlock(&superBlock);
+      |   ^~~~~~~~~~~~~~
+      |   superBlock
+LocalFileSystem.cpp:383:3: error: ‘readInodeRegion’ was not declared in this scope
+  383 |   readInodeRegion(&superBlock, inodesArray);
+      |   ^~~~~~~~~~~~~~~
+LocalFileSystem.cpp:386:3: error: ‘writeInodeRegion’ was not declared in this scope
+  386 |   writeInodeRegion(&superBlock, inodesArray);
+      |   ^~~~~~~~~~~~~~~~
+LocalFileSystem.cpp: In function ‘int allocateInode()’:
+LocalFileSystem.cpp:394:3: error: ‘readSuperBlock’ was not declared in this scope; did you mean ‘superBlock’?
+  394 |   readSuperBlock(&superBlock);
+      |   ^~~~~~~~~~~~~~
+      |   superBlock
+LocalFileSystem.cpp:398:3: error: ‘readInodeBitmap’ was not declared in this scope; did you mean ‘inodeBitmap’?
+  398 |   readInodeBitmap(&superBlock, inodeBitmap);
+      |   ^~~~~~~~~~~~~~~
+      |   inodeBitmap
+LocalFileSystem.cpp:408:9: error: ‘writeInodeBitmap’ was not declared in this scope; did you mean ‘inodeBitmap’?
+  408 |         writeInodeBitmap(&superBlock, inodeBitmap);
+      |         ^~~~~~~~~~~~~~~~
+      |         inodeBitmap
+LocalFileSystem.cpp: At global scope:
+LocalFileSystem.cpp:419:5: error: no declaration matches ‘int LocalFileSystem::allocateDataBlock()’
+  419 | int LocalFileSystem::allocateDataBlock()
+      |     ^~~~~~~~~~~~~~~
+LocalFileSystem.cpp:419:5: note: no functions named ‘int LocalFileSystem::allocateDataBlock()’
+In file included from LocalFileSystem.cpp:7:
+include/LocalFileSystem.h:47:7: note: ‘class LocalFileSystem’ defined here
+   47 | class LocalFileSystem {
+      |       ^~~~~~~~~~~~~~~
+cc1plus: all warnings being treated as errors
+make: *** [Makefile:52: LocalFileSystem.o] Error 1
+test 1: rc incorrect
+  what results should be found in file: tests/1.rc
+  what results produced by your program: tests-out/1.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/1.rc tests-out/1.rc
+test 2: rc incorrect
+  what results should be found in file: tests/2.rc
+  what results produced by your program: tests-out/2.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/2.rc tests-out/2.rc
+test 3: rc incorrect
+  what results should be found in file: tests/3.rc
+  what results produced by your program: tests-out/3.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/3.rc tests-out/3.rc
+test 4: rc incorrect
+  what results should be found in file: tests/4.rc
+  what results produced by your program: tests-out/4.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/4.rc tests-out/4.rc
+test 5: rc incorrect
+  what results should be found in file: tests/5.rc
+  what results produced by your program: tests-out/5.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/5.rc tests-out/5.rc
+test 6: rc incorrect
+  what results should be found in file: tests/6.rc
+  what results produced by your program: tests-out/6.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/6.rc tests-out/6.rc
+test 7: rc incorrect
+  what results should be found in file: tests/7.rc
+  what results produced by your program: tests-out/7.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/7.rc tests-out/7.rc
+test 8: rc incorrect
+  what results should be found in file: tests/8.rc
+  what results produced by your program: tests-out/8.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/8.rc tests-out/8.rc
+test 9: rc incorrect
+  what results should be found in file: tests/9.rc
+  what results produced by your program: tests-out/9.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/9.rc tests-out/9.rc
+test 10: rc incorrect
+  what results should be found in file: tests/10.rc
+  what results produced by your program: tests-out/10.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/10.rc tests-out/10.rc
+test 11: rc incorrect
+  what results should be found in file: tests/11.rc
+  what results produced by your program: tests-out/11.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/11.rc tests-out/11.rc
+test 12: rc incorrect
+  what results should be found in file: tests/12.rc
+  what results produced by your program: tests-out/12.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/12.rc tests-out/12.rc
+test 13: rc incorrect
+  what results should be found in file: tests/13.rc
+  what results produced by your program: tests-out/13.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/13.rc tests-out/13.rc
+test 14: rc incorrect
+  what results should be found in file: tests/14.rc
+  what results produced by your program: tests-out/14.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/14.rc tests-out/14.rc
+test 15: rc incorrect
+  what results should be found in file: tests/15.rc
+  what results produced by your program: tests-out/15.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/15.rc tests-out/15.rc
+test 16: rc incorrect
+  what results should be found in file: tests/16.rc
+  what results produced by your program: tests-out/16.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/16.rc tests-out/16.rc
+test 17: rc incorrect
+  what results should be found in file: tests/17.rc
+  what results produced by your program: tests-out/17.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/17.rc tests-out/17.rc
+test 18: err incorrect
+  what results should be found in file: tests/18.err
+  what results produced by your program: tests-out/18.err
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/18.err tests-out/18.err
+test 19: err incorrect
+  what results should be found in file: tests/19.err
+  what results produced by your program: tests-out/19.err
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/19.err tests-out/19.err
+test 20: err incorrect
+  what results should be found in file: tests/20.err
+  what results produced by your program: tests-out/20.err
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/20.err tests-out/20.err
+test 21: err incorrect
+  what results should be found in file: tests/21.err
+  what results produced by your program: tests-out/21.err
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/21.err tests-out/21.err
+test 22: err incorrect
+  what results should be found in file: tests/22.err
+  what results produced by your program: tests-out/22.err
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/22.err tests-out/22.err
+test 23: rc incorrect
+  what results should be found in file: tests/23.rc
+  what results produced by your program: tests-out/23.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/23.rc tests-out/23.rc
+test 24: rc incorrect
+  what results should be found in file: tests/24.rc
+  what results produced by your program: tests-out/24.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/24.rc tests-out/24.rc
+test 25: rc incorrect
+  what results should be found in file: tests/25.rc
+  what results produced by your program: tests-out/25.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/25.rc tests-out/25.rc
+test 26: rc incorrect
+  what results should be found in file: tests/26.rc
+  what results produced by your program: tests-out/26.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/26.rc tests-out/26.rc
+test 27: rc incorrect
+  what results should be found in file: tests/27.rc
+  what results produced by your program: tests-out/27.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/27.rc tests-out/27.rc
+test 28: err incorrect
+  what results should be found in file: tests/28.err
+  what results produced by your program: tests-out/28.err
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/28.err tests-out/28.err
+test 29: rc incorrect
+  what results should be found in file: tests/29.rc
+  what results produced by your program: tests-out/29.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/29.rc tests-out/29.rc
+test 30: rc incorrect
+  what results should be found in file: tests/30.rc
+  what results produced by your program: tests-out/30.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/30.rc tests-out/30.rc
+test 31: rc incorrect
+  what results should be found in file: tests/31.rc
+  what results produced by your program: tests-out/31.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/31.rc tests-out/31.rc
+test 32: rc incorrect
+  what results should be found in file: tests/32.rc
+  what results produced by your program: tests-out/32.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/32.rc tests-out/32.rc
+test 33: err incorrect
+  what results should be found in file: tests/33.err
+  what results produced by your program: tests-out/33.err
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/33.err tests-out/33.err
+test 34: rc incorrect
+  what results should be found in file: tests/34.rc
+  what results produced by your program: tests-out/34.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/34.rc tests-out/34.rc
+test 35: rc incorrect
+  what results should be found in file: tests/35.rc
+  what results produced by your program: tests-out/35.rc
+  compare the two using diff, cmp, or related tools to debug, e.g.:
+  prompt> diff tests/35.rc tests-out/35.rc
+Due date: 2026-06-03T23:59:00.000000-07:00 late time used in previous projects: 0s
+Late time available for this project: 172800s
+Checking late time
+Submission is on time
+Read only tests
+Tests 1 - 13
+Points: 50
+--------------------
+
+ds3touch and ds3mkdir functionality
+Tests 14 - 17
+Points: 8
+--------------------
+
+ds3touch and ds3mkdir error handling
+Tests 18 - 22
+Points: 7
+--------------------
+
+ds3cp functionality
+Tests 23 - 27
+Points: 7
+--------------------
+
+ds3cp error handling
+Tests 28 - 28
+Points: 7
+--------------------
+
+ds3rm functionality
+Tests 29 - 31
+Points: 7
+--------------------
+
+ds3rm error handling
+Tests 32 - 33
+Points: 7
+--------------------
+
+End to end tests
+Tests 34 - 35
+Points: 7
+--------------------"
+
+@[gunrock_web/LocalFileSystem.cpp] and @[gunrock_web/include/LocalFileSystem.h] are still getting errors tutor.
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-06-02T11:43:43-07:00.
+
+The user has mentioned some items in the form @[ITEM]. Here is extra information about the items that were mentioned by the user, in the order that they appear:
+
+@[gunrock_web/LocalFileSystem.cpp] is a [File]:
+/home/hades/Delete Later/ecs150-projects/project4/gunrock_web/LocalFileSystem.cpp
+@[gunrock_web/include/LocalFileSystem.h] is a [File]:
+/home/hades/Delete Later/ecs150-projects/project4/gunrock_web/include/LocalFileSystem.h
+</ADDITIONAL_METADATA>

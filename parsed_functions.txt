@@ -1,0 +1,28 @@
+--- allocateDataBlock ---
+int LocalFileSystem::allocateDataBlock()
+{
+  super_t superBlock;
+  readSuperBlock(&superBlock);
+
+  unsigned char *dataBitmap =
+      new unsigned char[(superBlock.data_bitmap_len * UFS_BLOCK_SIZE)];
+  readDataBitmap(&superBlock, dataBitmap);
+
+  for (int byte = 0; byte < (superBlock.data_bitmap_len * UFS_BLOCK_SIZE);
+       byte++)
+  {
+    for (int bit = 0; bit < 8; bit++)
+    {
+      if ((dataBitmap[byte] & (1 << bit)) == 0)
+      {
+        dataBitmap[byte] = dataBitmap[byte] | (1 << bit);
+        writeDataBitmap(&superBlock, dataBitmap);
+        delete[] dataBitmap;
+        return ((byte * 8) + bit);
+      }
+    }
+  }
+
+  delete[] dataBitmap;
+  return -ENOTENOUGHSPACE;
+}"
